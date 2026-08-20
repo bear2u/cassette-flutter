@@ -58,6 +58,26 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
     super.dispose();
   }
 
+  void _spinReelsForStep(bool isBackward) {
+    final delta = isBackward ? -1.8 : 1.8;
+    final startAngle = _reelAngle;
+    final targetAngle = startAngle + delta;
+
+    final controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    final anim = Tween<double>(begin: startAngle, end: targetAngle).animate(
+      CurvedAnimation(parent: controller, curve: Curves.easeOutQuad),
+    );
+    anim.addListener(() {
+      setState(() {
+        _reelAngle = anim.value % (2 * pi);
+      });
+    });
+    controller.forward().then((_) => controller.dispose());
+  }
+
   void _showRecentTapesSheet(BuildContext context) {
     final recentTapes = ref.read(recentTapesProvider);
     showModalBottomSheet(
@@ -203,7 +223,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // -3초 Button (Clean 3-sec step rewind)
+                      // -3초 Button (Clean 3-sec step rewind, spins reels backward)
                       RetroKeyButton(
                         iconWidget: const Icon(
                           Icons.fast_rewind_rounded,
@@ -212,6 +232,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                         ),
                         label: '-${settings.rewindStepSeconds}초',
                         onPressed: () {
+                          _spinReelsForStep(true); // Spins backwards (뒤로 회전)
                           ref.read(playerProvider.notifier).stepRewind();
                         },
                       ),
@@ -230,7 +251,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                         },
                       ),
 
-                      // +3초 Button (Clean 3-sec step forward)
+                      // +3초 Button (Clean 3-sec step forward, spins reels forward)
                       RetroKeyButton(
                         iconWidget: const Icon(
                           Icons.fast_forward_rounded,
@@ -239,6 +260,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                         ),
                         label: '+${settings.forwardStepSeconds}초',
                         onPressed: () {
+                          _spinReelsForStep(false); // Spins forward (앞으로 회전)
                           ref.read(playerProvider.notifier).stepForward();
                         },
                       ),
