@@ -42,6 +42,10 @@ class SettingsNotifier extends StateNotifier<SettingsModel> {
   Future<void> toggleRememberLastPosition(bool value) async {
     await updateSettings(state.copyWith(rememberLastPosition: value));
   }
+
+  Future<void> setBackendUrl(String url) async {
+    await updateSettings(state.copyWith(backendUrl: url.trim()));
+  }
 }
 
 final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsModel>((ref) {

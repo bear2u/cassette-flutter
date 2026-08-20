@@ -3,6 +3,7 @@ import '../services/audio_service.dart';
 import '../services/sound_effect_service.dart';
 import '../services/haptic_service.dart';
 import '../services/preference_service.dart';
+import '../services/word_analysis_service.dart';
 
 final audioServiceProvider = Provider<AudioService>((ref) {
   final service = AudioService();
@@ -24,4 +25,8 @@ final hapticServiceProvider = Provider<HapticService>((ref) {
 
 final preferenceServiceProvider = Provider<PreferenceService>((ref) {
   throw UnimplementedError('Initialize preferenceServiceProvider in main.dart');
+});
+
+final wordAnalysisServiceProvider = Provider<WordAnalysisService>((ref) {
+  return WordAnalysisService();
 });

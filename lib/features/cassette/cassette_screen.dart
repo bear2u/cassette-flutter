@@ -8,10 +8,12 @@ import '../../app/theme.dart';
 import '../../app/responsive.dart';
 import '../../models/player_state.dart';
 import '../../models/tape_model.dart';
+import '../../models/word_timing.dart';
 import '../../providers/player_provider.dart';
 import '../../providers/cassette_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/recent_tapes_provider.dart';
+import '../../providers/word_analysis_provider.dart';
 import 'widgets/retro_header.dart';
 import 'widgets/cassette_deck.dart';
 import '../player/widgets/retro_key_button.dart';
@@ -126,6 +128,10 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
           settingsNotifier.toggleRememberLastPosition(val);
           setState(() {});
         },
+        onBackendUrlChanged: (url) {
+          settingsNotifier.setBackendUrl(url);
+          setState(() {});
+        },
       ),
     );
   }
@@ -136,6 +142,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
     final deckState = ref.watch(cassetteProvider);
     final settings = ref.watch(settingsProvider);
     final recentTapes = ref.watch(recentTapesProvider);
+    final wordState = ref.watch(wordAnalysisProvider);
 
     final isTabletLandscape = ResponsiveLayout.isTabletLandscape(context);
 
@@ -144,8 +151,8 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
       body: SafeArea(
         child: Center(
           child: isTabletLandscape
-              ? _buildTabletLandscapeLayout(context, playerState, deckState, settings, recentTapes)
-              : _buildStandardLayout(context, playerState, deckState, settings),
+              ? _buildTabletLandscapeLayout(context, playerState, deckState, settings, recentTapes, wordState)
+              : _buildStandardLayout(context, playerState, deckState, settings, wordState),
         ),
       ),
     );
@@ -156,7 +163,10 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
     TapePlayerState playerState,
     dynamic deckState,
     dynamic settings,
+    WordAnalysisState wordState,
   ) {
+    final isWordMode = wordState.isWordMode && wordState.isAnalyzed;
+
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: Container(
@@ -215,24 +225,29 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                   },
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
-                // 3. Primary Key Buttons (-3s, Play/Pause, +3s)
+                // 2-1. Word Analysis STT Bar / Status Panel
+                _buildWordAnalysisBar(context, deckState, wordState),
+
+                const SizedBox(height: 8),
+
+                // 3. Primary Key Buttons (-3s or Previous Word, Play/Pause, +3s or Next Word)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // -3초 Button (Clean 3-sec step rewind, spins reels backward)
+                      // Left Button (-3초 or 이전 단어)
                       RetroKeyButton(
-                        iconWidget: const Icon(
-                          Icons.fast_rewind_rounded,
+                        iconWidget: Icon(
+                          isWordMode ? Icons.skip_previous_rounded : Icons.fast_rewind_rounded,
                           size: 34,
-                          color: RetroTheme.buttonIcon,
+                          color: isWordMode ? RetroTheme.rewindBarTop : RetroTheme.buttonIcon,
                         ),
-                        label: '-${settings.rewindStepSeconds}초',
+                        label: isWordMode ? '이전 단어' : '-${settings.rewindStepSeconds}초',
                         onPressed: () {
-                          _spinReelsForStep(true); // Spins backwards (뒤로 회전)
+                          _spinReelsForStep(true);
                           ref.read(playerProvider.notifier).stepRewind();
                         },
                       ),
@@ -251,16 +266,16 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                         },
                       ),
 
-                      // +3초 Button (Clean 3-sec step forward, spins reels forward)
+                      // Right Button (+3초 or 다음 단어)
                       RetroKeyButton(
-                        iconWidget: const Icon(
-                          Icons.fast_forward_rounded,
+                        iconWidget: Icon(
+                          isWordMode ? Icons.skip_next_rounded : Icons.fast_forward_rounded,
                           size: 34,
-                          color: RetroTheme.buttonIcon,
+                          color: isWordMode ? RetroTheme.rewindBarTop : RetroTheme.buttonIcon,
                         ),
-                        label: '+${settings.forwardStepSeconds}초',
+                        label: isWordMode ? '다음 단어' : '+${settings.forwardStepSeconds}초',
                         onPressed: () {
-                          _spinReelsForStep(false); // Spins forward (앞으로 회전)
+                          _spinReelsForStep(false);
                           ref.read(playerProvider.notifier).stepForward();
                         },
                       ),
@@ -268,7 +283,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
 
                 // 4. 찍찍이 Big Auto-Rewind Bar (Hold to Rewind, Release to Play)
                 AutoRewindBar(
@@ -290,13 +305,178 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
     );
   }
 
-  // Tablet Landscape Two-Column Layout (Cassette unit on left, Tape Case Rack on right)
+  Widget _buildWordAnalysisBar(
+    BuildContext context,
+    dynamic deckState,
+    WordAnalysisState wordState,
+  ) {
+    if (!deckState.hasTape) {
+      return const SizedBox.shrink();
+    }
+
+    final currentTape = deckState.currentTape as TapeModel?;
+    if (currentTape == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: RetroTheme.buttonKeyBase.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: RetroTheme.casingDarkBevel.withValues(alpha: 0.6),
+            width: 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Left: Status / Action Button
+            if (wordState.status == WordAnalysisStatus.none || wordState.status == WordAnalysisStatus.failed)
+              InkWell(
+                onTap: () {
+                  ref.read(wordAnalysisProvider.notifier).requestAnalysis(currentTape);
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: RetroTheme.rewindBarTop,
+                    borderRadius: BorderRadius.circular(6),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        offset: const Offset(0, 1),
+                        blurRadius: 1,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.auto_awesome, color: Colors.white, size: 14),
+                      const SizedBox(width: 4),
+                      Text(
+                        wordState.status == WordAnalysisStatus.failed ? '단어분리 재시도' : '단어 분리 STT',
+                        style: GoogleFonts.notoSansKr(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (wordState.isAnalyzing)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: RetroTheme.rewindBarTop),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '단어 분리 분석 중...',
+                    style: GoogleFonts.notoSansKr(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: RetroTheme.textTitle,
+                    ),
+                  ),
+                ],
+              )
+            else if (wordState.isAnalyzed)
+              InkWell(
+                onTap: () {
+                  ref.read(wordAnalysisProvider.notifier).toggleWordMode();
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: wordState.isWordMode ? RetroTheme.rewindBarTop : Colors.grey[400],
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        wordState.isWordMode ? Icons.check_circle : Icons.circle_outlined,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        wordState.isWordMode ? '단어 모드 ON' : '단어 모드 OFF',
+                        style: GoogleFonts.notoSansKr(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            // Right: Word counter or error text
+            if (wordState.status == WordAnalysisStatus.failed)
+              Expanded(
+                child: Text(
+                  wordState.errorMessage ?? '서버 연결 확인',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(fontSize: 10.5, color: Colors.redAccent, fontWeight: FontWeight.bold),
+                ),
+              )
+            else if (wordState.isAnalyzed && wordState.currentWord != null)
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '"${wordState.currentWord!.text}"',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.sourceSerif4(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: RetroTheme.textTitle,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${wordState.currentWordIndex + 1}/${wordState.totalWords}',
+                      style: GoogleFonts.spaceMono(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: RetroTheme.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Tablet Landscape Two-Column Layout
   Widget _buildTabletLandscapeLayout(
     BuildContext context,
     TapePlayerState playerState,
     dynamic deckState,
     dynamic settings,
     List<TapeModel> recentTapes,
+    WordAnalysisState wordState,
   ) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -307,7 +487,7 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen> with SingleTick
           // Left Column: Cassette Player
           Flexible(
             flex: 6,
-            child: _buildStandardLayout(context, playerState, deckState, settings),
+            child: _buildStandardLayout(context, playerState, deckState, settings, wordState),
           ),
 
           const SizedBox(width: 20),

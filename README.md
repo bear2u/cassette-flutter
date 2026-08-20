@@ -19,100 +19,78 @@
 
 ## ✨ 2. 핵심 기능
 
-### 1) 🚪 카세트 문 열기 = MP3 불러오기 (3D EJECT)
+### 1) 🔍 MP3 단어 분리 STT 백엔드 & 단어 단위 점프 (New!)
+- 모바일에서 **`[ 🔍 단어 분리 STT ]`** 버튼을 누르면 로컬 Python 백엔드(FastAPI + `faster-whisper`)로 MP3가 전송되어 단어별 시작·종료 타임스탬프가 자동 분석됩니다.
+- 분석 완료 후 결과는 **기기 로컬(JSON)에 자동 영구 저장**되므로, 이후 인터넷/서버 연결 없이도 오프라인에서 즉시 사용 가능합니다.
+- 단어 모드 활성화 시:
+  - 좌/우 버튼이 **`이전 단어` / `다음 단어`** 로 자동 전환됩니다.
+  - 현재 발음 중인 단어(`"would" 3/85`)가 실시간으로 표시됩니다.
+  - 탭 한 번으로 정확한 단어 발음 시작 시점으로 스마트 점프하여 쉐도잉(Shadowing)을 극대화합니다.
+
+### 2) 🚪 카세트 문 열기 = MP3 불러오기 (3D EJECT)
 - 별도의 '파일 열기' 버튼 없이, 카세트 데크 창을 터치하면 **하단 힌지를 축으로 도어가 앞으로 60° 기울어지는 3D 회전 애니메이션**과 함께 기계식 EJECT 사운드가 재생됩니다.
 - 도어가 열리면 자동으로 OS 파일 탐색기가 열려 원하는 영어 MP3를 선택할 수 있습니다.
 - MP3를 선택하면 테이프가 슬라이드 삽입되고 문이 닫히며 즉시 재생 준비(`READY`) 상태가 됩니다.
 
-### 2) 🔄 찍찍이 Auto-Rewind 바 (`[ ◀ 누르고 있기 ] 되감기`)
+### 3) 🔄 찍찍이 Auto-Rewind 바 (`[ ◀ 누르고 있기 ] 되감기`)
 - 하단 대형 틸/그린 바를 **누르고 있는 동안 '찍찍찍-' 래칫 감김음과 함께 릴이 빠르게 역회전**하며 시간이 되감깁니다.
-- **손을 떼는 순간 해당 구간부터 즉시 자동 재생**되어 안 들리는 영어 문장을 즉각 반복 훈련(Shadowing)할 수 있습니다.
+- **손을 떼는 순간 해당 구간부터 즉시 자동 재생**되어 안 들리는 영어 문장을 즉각 반복 훈련할 수 있습니다.
 
-### 3) 🎛️ 레트로 물리 키 컨트롤
-- **`-3초` (`◀◀`)**: 탭 한 번으로 정확히 3초 전 위치로 스텝 이동.
+### 4) 🎛️ 레트로 물리 키 컨트롤
+- **`-3초` (`◀◀`) / `이전 단어`**: 탭 한 번으로 3초 전 또는 이전 단어로 스텝 이동.
 - **`재생 / 일시정지` (`▶` / `❚❚`)**: 누르면 실제 카세트 키처럼 눌린 상태가 유지되는 3D 뎁스 애니메이션.
-- **`+3초` (`▶▶`)**: 탭 한 번으로 3초 앞 위치로 스텝 이동.
+- **`+3초` (`▶▶`) / `다음 단어`**: 탭 한 번으로 3초 앞 또는 다음 단어로 스텝 이동.
 
-### 4) 🎞️ 아날로그 카세트 릴 & 동적 테이프 게이지
+### 5) 🎞️ 아날로그 카세트 릴 & 동적 테이프 게이지
 - 재생 시 6-tooth 스포크를 가진 듀얼 릴이 부드럽게 회전합니다.
 - 재생 진행도에 따라 좌측 스풀의 테이프가 줄어들고 우측 스풀의 테이프가 두꺼워지는 **물리적 테이프 두께 변화**를 시각적으로 재현합니다.
-- `100 50 0` 눈금 게이지 및 LCD 타임 카운터(`01:42`) 제공 (터치 드래그로 탐색 가능).
+- `100 50 0` 눈금 게이지 및 LCD 타임 카운터(`01:42`) 제공.
 
-### 5) 📚 최근 테이프 보관함 & 마지막 위치 자동 복원
+### 6) 📚 최근 테이프 보관함 & 마지막 위치 자동 복원
 - 최근 들었던 테이프를 최대 10개까지 자동으로 기억합니다.
 - 카세트 영역을 길게 누르면 최근 테이프 목록이 열려 손쉽게 테이프를 교체할 수 있습니다.
 - 앱을 다시 켜도 마지막 재생 위치가 그대로 복원됩니다.
 
-### 6) 📱 스마트폰 & 태블릿 완벽 반응형 UI
+### 7) 📱 스마트폰 & 태블릿 완벽 반응형 UI
 - **스마트폰 세로 모드**: 한 손 조작에 최적화된 아날로그 카세트 일체형 뷰.
-- **태블릿 세로 모드**: 빈티지 데스크 배경 위에 중앙 배치된 고급 어학기 뷰.
 - **태블릿 가로 모드**: 좌측 '찍찍이 플레이어' + 우측 '테이프 보관함 랙' 2단 분할 레이아웃.
 
-### 7) 🎧 오프라인 완전 지원 & 1분 영어 회화 데모 탑재
-- 네트워크 연결이나 회원가입 없이 100% 로컬로 안전하고 빠르게 동작합니다.
-- 첫 설치 즉시 테스트해볼 수 있는 **1분 분량의 원어민 영어 회화 데모 테이프(`I would like to...`)** 가 기본 내장되어 있습니다.
-
-### 8) 🔊 아날로그 기계음 & 햅틱 피드백
-- 물리 버튼 클릭음, EJECT 래치음, 테이프 삽입 찰칵음, 도어 닫힘음, 되감기 래칫음 및 진동 햅틱 지원 (설정에서 ON/OFF 가능).
-
 ---
 
-## 🛠️ 3. 기술 스택
+## 🛠️ 3. 기술 스택 & 아키텍처
 
-| 분류 | 기술 / 라이브러리 |
+| 모듈 | 기술 / 라이브러리 |
 |---|---|
-| **Framework** | Flutter 3.44+ (Dart 3.12+) |
-| **State Management** | `flutter_riverpod` |
-| **Audio Engine** | `just_audio`, `audio_session` |
-| **File Picker** | `file_picker` |
-| **Persistence** | `shared_preferences`, `path_provider` |
-| **Typography** | `google_fonts` (Black Han Sans, Source Serif 4, Space Mono, Noto Sans KR) |
+| **Mobile App** | Flutter 3.44+ (Dart 3.12+), Riverpod, just_audio, http, path_provider |
+| **STT Backend** | Python 3.11/3.12, FastAPI, Uvicorn, faster-whisper (`small.en`, CPU int8), FFmpeg |
+| **Persistence** | Local JSON Cache (`getApplicationDocumentsDirectory/word_analyses`), SharedPreferences |
 
 ---
 
-## 📁 4. 프로젝트 구조
+## 🚀 4. 실행 방법
 
-```text
-lib/
-├── main.dart                          # 앱 진입점 및 의존성 주입
-├── app/
-│   ├── app.dart                       # MaterialApp 설정
-│   ├── theme.dart                     # Skeuomorphic 레트로 컬러 및 그라디언트
-│   └── responsive.dart                # Breakpoint 기반 반응형 레이아웃 빌더
-├── models/
-│   ├── tape_model.dart                # 카세트 테이프 데이터 모델
-│   ├── player_state.dart              # 플레이어 상태 (재생/되감기/진행도)
-│   ├── cassette_state.dart            # 도어 3D 각도 및 테이프 장착 상태
-│   └── settings_model.dart            # 스텝 시간 및 사운드/햅틱 설정
-├── services/
-│   ├── audio_service.dart             # just_audio 플레이어 엔진
-│   ├── sound_effect_service.dart      # 기계식 사운드 효과
-│   ├── haptic_service.dart            # 햅틱 진동 서비스
-│   └── preference_service.dart        # 최근 테이프 및 설정 로컬 저장소
-├── providers/
-│   ├── player_provider.dart           # 재생 / 스텝 / 연속 되감기 로직
-│   ├── cassette_provider.dart         # 도어 3D 메커니즘 & 파일 불러오기
-│   ├── settings_provider.dart         # 설정 상태 관리
-│   └── recent_tapes_provider.dart     # 최근 테이프 10개 관리
-└── features/
-    ├── cassette/                      # 카세트 데크, 3D 도어, 테이프, 릴, 헤더 UI
-    ├── player/                        # -3초, 재생, +3초, 찍찍이 되감기 바 UI
-    ├── library/                       # 최근 테이프 보관함 시트
-    └── settings/                      # 찍찍이 설정 바텀시트
-```
-
----
-
-## 🚀 5. 실행 방법
+### 1) 백엔드 STT 서버 실행 (단어 분리용)
 
 ```bash
-# 의존성 패키지 설치
+cd backend
+# 백엔드 서버 시작 (기본 포트 8000)
+./start.sh
+```
+
+- 서버 상태 확인: `http://localhost:8000/health`
+- Swagger API 문서: `http://localhost:8000/docs`
+
+### 2) 모바일 Flutter 앱 실행
+
+```bash
+# 의존성 설치
 flutter pub get
 
-# 정적 분석 및 테스트 실행
+# 정적 분석 및 테스트
 dart analyze .
 flutter test
 
-# 앱 실행 (iOS / Android / macOS)
-flutter run
+# 앱 실행 (로컬 백엔드 연결)
+flutter run --dart-define=BACKEND_BASE_URL=http://127.0.0.1:8000
 ```
+> **Tip (실제 iPhone 연결 시)**: iPhone과 Mac이 동일한 Wi-Fi에 연결된 상태에서 앱 내 **[설정(⚙️) → 단어 분리 STT 백엔드 서버 URL]** 에 Mac의 로컬 IP(예: `http://192.168.0.15:8000`)를 입력하시면 즉시 연동됩니다.

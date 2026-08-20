@@ -1,9 +1,12 @@
+import '../app/config.dart';
+
 class SettingsModel {
   final int rewindStepSeconds;
   final int forwardStepSeconds;
   final bool mechanicalSound;
   final bool hapticEnabled;
   final bool rememberLastPosition;
+  final String backendUrl;
 
   const SettingsModel({
     this.rewindStepSeconds = 3,
@@ -11,6 +14,7 @@ class SettingsModel {
     this.mechanicalSound = true,
     this.hapticEnabled = true,
     this.rememberLastPosition = true,
+    this.backendUrl = AppConfig.defaultBackendUrl,
   });
 
   SettingsModel copyWith({
@@ -19,6 +23,7 @@ class SettingsModel {
     bool? mechanicalSound,
     bool? hapticEnabled,
     bool? rememberLastPosition,
+    String? backendUrl,
   }) {
     return SettingsModel(
       rewindStepSeconds: rewindStepSeconds ?? this.rewindStepSeconds,
@@ -26,6 +31,7 @@ class SettingsModel {
       mechanicalSound: mechanicalSound ?? this.mechanicalSound,
       hapticEnabled: hapticEnabled ?? this.hapticEnabled,
       rememberLastPosition: rememberLastPosition ?? this.rememberLastPosition,
+      backendUrl: backendUrl ?? this.backendUrl,
     );
   }
 
@@ -36,6 +42,7 @@ class SettingsModel {
       'mechanicalSound': mechanicalSound,
       'hapticEnabled': hapticEnabled,
       'rememberLastPosition': rememberLastPosition,
+      'backendUrl': backendUrl,
     };
   }
 
@@ -46,6 +53,7 @@ class SettingsModel {
       mechanicalSound: json['mechanicalSound'] as bool? ?? true,
       hapticEnabled: json['hapticEnabled'] as bool? ?? true,
       rememberLastPosition: json['rememberLastPosition'] as bool? ?? true,
+      backendUrl: json['backendUrl'] as String? ?? AppConfig.defaultBackendUrl,
     );
   }
 }

@@ -12,6 +12,15 @@
 .swiftpm/
 migrate_working_dir/
 
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+backend/venv/
+backend/temp_uploads/
+.pytest_cache/
+.coverage
+
 # IntelliJ related
 *.iml
 *.ipr

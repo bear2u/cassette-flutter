@@ -10,6 +10,7 @@ import '../services/haptic_service.dart';
 import 'service_providers.dart';
 import 'settings_provider.dart';
 import 'recent_tapes_provider.dart';
+import 'word_analysis_provider.dart';
 
 class PlayerNotifier extends StateNotifier<TapePlayerState> {
   final AudioService _audioService;
@@ -31,8 +32,9 @@ class PlayerNotifier extends StateNotifier<TapePlayerState> {
 
   void _bindStreams() {
     _posSub = _audioService.positionStream.listen((pos) {
-      if (!state.isHoldingRewind) {
+      if (!state.isHoldingRewind && !state.isHoldingForward) {
         state = state.copyWith(position: pos);
+        _ref.read(wordAnalysisProvider.notifier).updatePosition(pos);
         if (_activeTape != null && pos.inSeconds > 0) {
           _ref.read(recentTapesProvider.notifier).updateTapePosition(
                 _activeTape!.id,
@@ -44,7 +46,7 @@ class PlayerNotifier extends StateNotifier<TapePlayerState> {
     });
 
     _stateSub = _audioService.playerStateStream.listen((ps) {
-      if (state.isHoldingRewind) return;
+      if (state.isHoldingRewind || state.isHoldingForward) return;
       if (ps.processingState == ProcessingState.completed) {
         state = state.copyWith(status: PlayerStatus.completed);
       } else if (ps.playing) {
@@ -71,6 +73,9 @@ class PlayerNotifier extends StateNotifier<TapePlayerState> {
       duration: tape.duration,
       errorMessage: null,
     );
+
+    // Automatically check cache for word analysis data
+    _ref.read(wordAnalysisProvider.notifier).loadForTape(tape);
 
     try {
       final dur = await _audioService.loadTape(tape);
@@ -139,8 +144,23 @@ class PlayerNotifier extends StateNotifier<TapePlayerState> {
     }
   }
 
+  // --- Step Navigation (-3s / +3s or Previous/Next Word) ---
+
   Future<void> stepRewind() async {
     if (!state.hasTape) return;
+    final wordState = _ref.read(wordAnalysisProvider);
+
+    if (wordState.isWordMode && wordState.isAnalyzed) {
+      final target = _ref.read(wordAnalysisProvider.notifier).getPreviousWordTarget(state.position);
+      if (target != null) {
+        _sfxService.playRewindTick();
+        _hapticService.lightImpact();
+        state = state.copyWith(position: target);
+        await _audioService.seek(target);
+        return;
+      }
+    }
+
     _sfxService.playClick();
     _hapticService.lightImpact();
 
@@ -154,6 +174,19 @@ class PlayerNotifier extends StateNotifier<TapePlayerState> {
 
   Future<void> stepForward() async {
     if (!state.hasTape) return;
+    final wordState = _ref.read(wordAnalysisProvider);
+
+    if (wordState.isWordMode && wordState.isAnalyzed) {
+      final target = _ref.read(wordAnalysisProvider.notifier).getNextWordTarget(state.position);
+      if (target != null) {
+        _sfxService.playRewindTick();
+        _hapticService.lightImpact();
+        state = state.copyWith(position: target);
+        await _audioService.seek(target);
+        return;
+      }
+    }
+
     _sfxService.playClick();
     _hapticService.lightImpact();
 
